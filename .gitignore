@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+coverage/
+.vitest/
+*.tsbuildinfo
+.env*
+!.env.example
+/generated/prisma/
+/prisma/dev.db
+/prisma/dev.db-journal
+/public/uploads/*

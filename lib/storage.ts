@@ -1,0 +1,46 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export type ScreenshotMime = "image/png" | "image/jpeg" | "image/webp";
+
+export function detectScreenshotMime(bytes: Uint8Array): ScreenshotMime | null {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
+  return null;
+}
+
+function extensionFor(mime: ScreenshotMime) {
+  return mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : "webp";
+}
+
+export function isOwnedScreenshotUrl(userId: string, value: string | null | undefined): value is string {
+  if (!value) return true;
+  const prefix = `/uploads/${encodeURIComponent(userId)}/`;
+  if (!value.startsWith(prefix)) return false;
+  const filename = value.slice(prefix.length);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:png|jpg|webp)$/i.test(filename);
+}
+
+export async function storeTradeScreenshot(userId: string, bytes: Uint8Array, mime: ScreenshotMime) {
+  if (!/^[A-Za-z0-9_-]{1,120}$/.test(userId)) throw new Error("Invalid user identifier.");
+  const uploadDirectory = path.join(process.cwd(), "public", "uploads", userId);
+  const fileName = `${randomUUID()}.${extensionFor(mime)}`;
+  const filePath = path.join(uploadDirectory, fileName);
+  await mkdir(uploadDirectory, { recursive: true });
+  await writeFile(filePath, Buffer.from(bytes), { flag: "wx" });
+  return { url: `/uploads/${encodeURIComponent(userId)}/${fileName}`, fileName };
+}
+
+export async function removeOwnedTradeScreenshot(userId: string, url: string | null | undefined) {
+  if (!url || !isOwnedScreenshotUrl(userId, url)) return;
+  const fileName = url.slice(`/uploads/${encodeURIComponent(userId)}/`.length);
+  const filePath = path.join(process.cwd(), "public", "uploads", userId, fileName);
+  try {
+    await unlink(filePath);
+  } catch (error) {
+    if (!(typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT")) throw error;
+  }
+}

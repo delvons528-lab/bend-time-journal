@@ -1,0 +1,15 @@
+export const defaultTags = [
+  ["Mistake", "FOMO entry"],
+  ["Mistake", "Moved stop loss"],
+  ["Mistake", "Oversized"],
+  ["Mistake", "Early exit"],
+  ["Mistake", "Revenge trade"],
+  ["Mistake", "No setup"],
+  ["Emotion", "Calm"],
+  ["Emotion", "Confident"],
+  ["Emotion", "Anxious"],
+  ["Emotion", "Greedy"],
+  ["Emotion", "Fearful"],
+  ["Emotion", "Frustrated"],
+  ["Emotion", "Bored"],
+] as const;
