@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, CircleHelp, ListChecks, Plus, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, CircleHelp, DollarSign, Gauge, ListChecks, Plus, Scale, TrendingUp, Trophy } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { getAnalyticsPageData } from "@/lib/analytics/data";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard } from "@/components/ui/stat-card";
 
 type DashboardData = Awaited<ReturnType<typeof getAnalyticsPageData>>;
 
@@ -29,9 +32,15 @@ function progressTone(value: number | null) {
 }
 
 function MetricCard({ label, value, caption, tone }: { label: string; value: string; caption: string; tone?: string }) {
-  return <article className={"journal-metric-card" + (tone ? " " + tone : "")}>
-    <span>{label}</span><strong className="mono">{value}</strong><small>{caption}</small>
-  </article>;
+  const icons: Record<string, ReactNode> = {
+    "Net P&L": <DollarSign size={14} />,
+    "Win rate": <Trophy size={14} />,
+    "Profit factor": <Scale size={14} />,
+    Expectancy: <TrendingUp size={14} />,
+    "Avg win / loss": <ArrowUpRight size={14} />,
+    "Plan compliance": <Gauge size={14} />,
+  };
+  return <StatCard label={label} value={value} caption={caption} className={tone} icon={icons[label]} />;
 }
 
 function RiskCard({ label, amount, limit, progress, currency, note }: { label: string; amount: number; limit: number; progress: number | null; currency: string | null; note: string }) {
@@ -80,12 +89,9 @@ export function DashboardContent({ data, queryString }: { data: DashboardData; q
   const moneyDisabled = data.mixedCurrencies;
   const recentLink = (id: string) => "/app/trades/" + encodeURIComponent(id) + (queryString ? "?" + queryString : "");
   return <div className="app-page journal-dashboard">
-    <div className="app-page-heading journal-dashboard-heading">
-      <div><p className="eyebrow">YOUR JOURNAL / {data.selectedAccountName.toUpperCase()}</p><h1>Dashboard</h1><p>Review closed-trade performance, execution, and account risk.</p></div>
-      <Link className="button button-primary app-page-cta" href={"/app/trades/new" + (queryString ? "?" + queryString : "")}><Plus size={15} /> Log a trade</Link>
-    </div>
+    <PageHeader className="journal-dashboard-heading" eyebrow={`YOUR JOURNAL / ${data.selectedAccountName.toUpperCase()}`} title="Dashboard" description="Review closed-trade performance, execution, and account risk." actions={<Link className="button button-primary app-page-cta" href={"/app/trades/new" + (queryString ? "?" + queryString : "")}><Plus size={15} /> Log a trade</Link>} />
 
-    <section className="journal-metrics-grid" aria-label="Trading performance">
+    <section className="journal-metrics-grid ui-staggered" aria-label="Trading performance">
       <MetricCard label="Net P&L" value={moneyDisabled ? "Select one account" : signedMoney(summary.netPnl, currency)} caption={summary.closedTradeCount + " closed trades in range"} tone={summary.netPnl > 0 ? "is-profit" : summary.netPnl < 0 ? "is-loss" : ""} />
       <MetricCard label="Win rate" value={summary.closedTradeCount ? summary.winRate.toFixed(1) + "%" : "—"} caption={summary.closedTradeCount + " closed trades"} />
       <MetricCard label="Profit factor" value={summary.profitFactor === Infinity ? "∞" : summary.profitFactor.toFixed(2)} caption="Net gains ÷ net losses" />

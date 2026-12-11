@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
+import "@/components/ui/system.css";
 
 export const metadata: Metadata = {
   title: "Bend Time Journal — Make every trade a case study",
