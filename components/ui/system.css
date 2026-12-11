@@ -266,3 +266,119 @@
   .command-overlay { padding: 8vh 10px 20px; }
   .command-palette { max-height: 82vh; border-radius: 13px; }
 }
+
+/* Stage 3: dashboard hierarchy, data visualizations, and risk states */
+.journal-dashboard { --dashboard-card-radius: 15px; }
+.journal-dashboard-heading { margin-bottom: 20px; }
+.journal-dashboard-heading .eyebrow { color: var(--accent-strong); }
+.journal-dashboard-heading h1 { font-size: clamp(27px, 3.4vw, 38px); }
+.dashboard-session-summary { color: var(--muted); font-variant-numeric: tabular-nums; }
+.journal-dashboard .journal-metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "hero hero win factor" "expectancy average average plan"; gap: 11px; margin-bottom: 15px; }
+.journal-dashboard .journal-metric-card { min-width: 0; min-height: 121px; border-radius: var(--dashboard-card-radius); }
+.journal-dashboard .metric-card-hero { grid-area: hero; background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 57%), linear-gradient(140deg, color-mix(in srgb, var(--surface-2) 72%, var(--surface)), var(--surface) 74%); }
+.journal-dashboard .metric-card-win-rate { grid-area: win; }
+.journal-dashboard .metric-card-profit-factor { grid-area: factor; }
+.journal-dashboard .metric-card-expectancy { grid-area: expectancy; }
+.journal-dashboard .metric-card-average { grid-area: average; }
+.journal-dashboard .metric-card-plan { grid-area: plan; }
+.journal-dashboard .metric-card-hero .ui-stat-card-value { font-size: clamp(24px, 3vw, 34px); }
+.journal-dashboard .ui-stat-card-value { padding-right: 57px; }
+.journal-dashboard .dashboard-main-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: stretch; gap: 13px; }
+.journal-dashboard .journal-panel { border-radius: var(--dashboard-card-radius); box-shadow: var(--elevation-1); }
+.journal-dashboard .dashboard-equity-panel { grid-column: span 8; grid-row: auto; }
+.journal-dashboard .dashboard-mini-calendar { grid-column: span 4; grid-row: auto; }
+.journal-dashboard .dashboard-risk-panel { grid-column: span 12; }
+.journal-dashboard .dashboard-insights-panel { grid-column: span 5; }
+.journal-dashboard .dashboard-recent-panel { grid-column: span 7; }
+.dashboard-chart-period { color: var(--faint); font-size: 9px; }
+.dashboard-chart-toolbar { min-height: 35px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -5px 0 7px; }
+.dashboard-chart-toggle { padding: 2px; border-radius: 8px; }
+.dashboard-chart-toggle button { min-width: 30px; min-height: 26px; padding-inline: 8px; font: 10px var(--font-number); }
+.dashboard-chart-tooltip { min-width: 130px; display: grid; gap: 5px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 11px; background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: var(--elevation-2); backdrop-filter: blur(12px); }
+.dashboard-chart-tooltip small { color: var(--muted); font-size: 9px; }
+.dashboard-chart-tooltip strong { color: var(--text); font: 600 14px var(--font-number); font-variant-numeric: tabular-nums; }
+.dashboard-chart-tooltip span { color: var(--faint); font-size: 8px; }
+.journal-dashboard .journal-equity-chart { height: 250px; }
+.dashboard-delta { min-height: 21px; display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 2px 5px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface-2); color: var(--muted); font: 8px var(--font-number); white-space: nowrap; }
+.dashboard-delta.positive { border-color: color-mix(in srgb, var(--profit) 30%, var(--border)); background: color-mix(in srgb, var(--profit) 8%, var(--surface)); color: var(--profit); }
+.dashboard-delta.negative { border-color: color-mix(in srgb, var(--loss) 28%, var(--border)); background: color-mix(in srgb, var(--loss) 8%, var(--surface)); color: var(--loss); }
+.dashboard-delta.neutral { color: var(--faint); }
+.mini-calendar-grid { gap: 5px; }
+.mini-calendar-day { min-height: 31px; overflow: visible; border: 1px solid transparent; border-radius: 8px; font: 9px var(--font-number); transition: transform 140ms ease, box-shadow 140ms ease; }
+.mini-calendar-day.profit.intensity-1 { background: color-mix(in srgb, var(--profit) 10%, var(--surface)); }
+.mini-calendar-day.profit.intensity-2 { background: color-mix(in srgb, var(--profit) 18%, var(--surface)); }
+.mini-calendar-day.profit.intensity-3 { background: color-mix(in srgb, var(--profit) 27%, var(--surface)); }
+.mini-calendar-day.profit.intensity-4 { background: color-mix(in srgb, var(--profit) 38%, var(--surface)); }
+.mini-calendar-day.loss.intensity-1 { background: color-mix(in srgb, var(--loss) 10%, var(--surface)); }
+.mini-calendar-day.loss.intensity-2 { background: color-mix(in srgb, var(--loss) 18%, var(--surface)); }
+.mini-calendar-day.loss.intensity-3 { background: color-mix(in srgb, var(--loss) 27%, var(--surface)); }
+.mini-calendar-day.loss.intensity-4 { background: color-mix(in srgb, var(--loss) 38%, var(--surface)); }
+.mini-calendar-day.neutral-heat.intensity-1 { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.mini-calendar-day.neutral-heat.intensity-2 { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+.mini-calendar-day.neutral-heat.intensity-3 { background: color-mix(in srgb, var(--accent) 23%, var(--surface)); }
+.mini-calendar-day.neutral-heat.intensity-4 { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.mini-calendar-day.is-today { border-color: var(--accent-strong); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-strong) 48%, transparent); }
+.mini-calendar-day:focus-visible,.mini-calendar-day:hover { z-index: 3; outline: none; transform: translateY(-1px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-strong) 48%, transparent); }
+.mini-calendar-tooltip { position: absolute; z-index: 20; bottom: calc(100% + 8px); left: 50%; width: max-content; max-width: 185px; display: none; gap: 5px; padding: 9px 11px; transform: translateX(-50%); border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); box-shadow: var(--elevation-2); color: var(--text); text-align: left; white-space: nowrap; }
+.mini-calendar-day:hover .mini-calendar-tooltip,.mini-calendar-day:focus-visible .mini-calendar-tooltip { display: grid; }
+.mini-calendar-tooltip b { color: var(--muted); font: 9px var(--font-number); }
+.mini-calendar-tooltip strong { color: var(--text); font: 600 12px var(--font-number); }
+.mini-calendar-tooltip small { color: var(--faint); font-size: 8px; }
+.mini-calendar-day:nth-child(7n) .mini-calendar-tooltip { right: 0; left: auto; transform: none; }
+.risk-progress-grid { gap: 11px; }
+.risk-progress-card { padding: 13px; border-radius: 11px; background: color-mix(in srgb, var(--surface-2) 45%, var(--bg)); }
+.risk-progress-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.risk-progress-heading > span { color: var(--text-soft); font-size: 10px; }
+.risk-progress-heading > b { padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--profit) 26%, var(--border)); border-radius: 99px; background: color-mix(in srgb, var(--profit) 8%, var(--surface)); color: var(--profit); font-size: 8px; font-weight: 650; }
+.risk-progress-card.warning .risk-progress-heading > b { border-color: color-mix(in srgb, #d8a84e 30%, var(--border)); background: color-mix(in srgb, #d8a84e 9%, var(--surface)); color: #d8a84e; }
+.risk-progress-card.critical .risk-progress-heading > b { border-color: color-mix(in srgb, var(--loss) 30%, var(--border)); background: color-mix(in srgb, var(--loss) 9%, var(--surface)); color: var(--loss); }
+.risk-progress-track { position: relative; height: 7px; margin: 11px 0 9px; overflow: visible; border-radius: 99px; }
+.risk-progress-track > i { position: relative; z-index: 1; }
+.risk-progress-tick { position: absolute; z-index: 2; top: -2px; bottom: -2px; width: 1px; background: color-mix(in srgb, var(--text) 43%, transparent); }
+.risk-progress-tick.tick-50 { left: 50%; }
+.risk-progress-tick.tick-80 { left: 80%; }
+.risk-progress-card p { margin: 0; font-size: 10px; }
+.risk-progress-card p strong { color: var(--text-soft); font-weight: 560; }
+.risk-progress-card > small { margin-top: 6px; font-size: 8px; }
+.dashboard-insights-panel .insight-list { gap: 8px; }
+.dashboard-insight { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 40%, var(--surface)); }
+.dashboard-insight > div { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.dashboard-insight > div > small { color: var(--faint); font-size: 8px; letter-spacing: .04em; text-transform: uppercase; }
+.dashboard-insight > div > b { overflow: hidden; color: var(--text); font-size: 11px; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-insight > div > span { color: var(--muted); font-size: 9px; }
+.dashboard-insights-panel .insight-icon { width: 28px; height: 28px; }
+.dashboard-insights-panel .journal-panel-link { margin-top: 12px; }
+
+@media (max-width: 960px) {
+  .journal-dashboard .journal-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "win factor" "expectancy plan" "average average"; }
+  .journal-dashboard .dashboard-main-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .journal-dashboard .dashboard-equity-panel { grid-column: span 4; }
+  .journal-dashboard .dashboard-mini-calendar { grid-column: span 2; }
+  .journal-dashboard .dashboard-risk-panel { grid-column: span 6; }
+  .journal-dashboard .dashboard-insights-panel { grid-column: span 3; }
+  .journal-dashboard .dashboard-recent-panel { grid-column: span 3; }
+}
+@media (max-width: 720px) {
+  .journal-dashboard .dashboard-main-grid { grid-template-columns: minmax(0, 1fr); }
+  .journal-dashboard .dashboard-equity-panel,.journal-dashboard .dashboard-mini-calendar,.journal-dashboard .dashboard-risk-panel,.journal-dashboard .dashboard-insights-panel,.journal-dashboard .dashboard-recent-panel { grid-column: 1; grid-row: auto; }
+  .journal-dashboard .dashboard-mini-calendar { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .journal-dashboard-heading { align-items: flex-start; gap: 10px; }
+  .journal-dashboard-heading h1 { font-size: 25px; }
+  .journal-dashboard-heading .app-page-cta { min-height: 34px; padding-inline: 9px; font-size: 10px; }
+  .journal-dashboard .journal-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "win factor" "expectancy plan" "average average"; gap: 8px; }
+  .journal-dashboard .journal-metric-card { min-height: 112px; padding: 10px; }
+  .journal-dashboard .ui-stat-card-value { padding-right: 48px; font-size: 18px; }
+  .journal-dashboard .metric-card-hero .ui-stat-card-value { font-size: 25px; }
+  .journal-dashboard .ui-stat-card-caption { max-width: calc(100% - 38px); font-size: 9px; }
+  .journal-dashboard .ui-stat-card-sparkline { right: 8px; bottom: 9px; width: 45px; }
+  .dashboard-delta { max-width: 88px; overflow: hidden; font-size: 7px; }
+  .dashboard-chart-toolbar { margin-top: -4px; }
+  .journal-dashboard .journal-equity-chart { height: 205px; }
+  .journal-dashboard .journal-panel { padding: 13px; }
+  .mini-calendar-day { min-height: 35px; }
+  .risk-progress-grid { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-risk-panel .risk-progress-grid { gap: 8px; }
+  .dashboard-risk-panel .risk-progress-card { padding: 10px; }
+}

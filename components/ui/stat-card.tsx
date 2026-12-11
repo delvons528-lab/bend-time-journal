@@ -24,9 +24,9 @@ export function StatCard({
   className = "",
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   caption?: string;
-  delta?: string;
+  delta?: ReactNode;
   deltaTone?: StatTone;
   sparkline?: readonly number[];
   icon?: ReactNode;

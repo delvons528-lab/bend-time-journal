@@ -155,7 +155,7 @@ function monthName(year: number, month: number) {
 
 export async function getAnalyticsPageData(params: TradeSearchParams) {
   const userId = await requireUserId();
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true, defaultAccountId: true, baseCurrency: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, timezone: true, defaultAccountId: true, baseCurrency: true } });
   if (!user) throw new Error("The signed-in account could not be found.");
   const accounts = await prisma.tradingAccount.findMany({
     where: { userId, isArchived: false },
@@ -182,6 +182,10 @@ export async function getAnalyticsPageData(params: TradeSearchParams) {
   const currency = selectedAccount?.currency ?? (currencies.size === 1 ? [...currencies][0] : currencies.size === 0 ? user.baseCurrency : null);
   const startingBalance = selectedAccounts.reduce((sum, account) => sum + account.startingBalance, 0);
   const rangeSummary = summarize(filtered);
+  const periodLength = bounds ? bounds.lt.getTime() - bounds.gte.getTime() : 0;
+  const previousSummary = bounds && periodLength > 0
+    ? summarize(rows.filter((trade) => tradeDate(trade) >= new Date(bounds.gte.getTime() - periodLength) && tradeDate(trade) < bounds.gte))
+    : null;
   const rangeEquity = equity(rows, startingBalance, bounds?.gte);
   const allEquity = equity(rows, startingBalance);
   const now = new Date();
@@ -195,13 +199,15 @@ export async function getAnalyticsPageData(params: TradeSearchParams) {
   const maxDrawdownLimit = selectedAccounts.reduce((sum, account) => sum + account.maxDrawdownLimit, 0);
   const monthlyTarget = selectedAccounts.reduce((sum, account) => sum + account.monthlyProfitTarget, 0);
 
-  const dailyRows = new Map<string, { pnl: number; trades: number }>();
+  const dailyRows = new Map<string, { pnl: number; trades: number; wins: number }>();
   for (const trade of filtered) {
     if (!closed(trade)) continue;
     const key = dateKey(tradeDate(trade), timezone);
-    const row = dailyRows.get(key) ?? { pnl: 0, trades: 0 };
-    row.pnl += metrics(trade).netPnl ?? 0;
+    const result = metrics(trade).netPnl ?? 0;
+    const row = dailyRows.get(key) ?? { pnl: 0, trades: 0, wins: 0 };
+    row.pnl += result;
     row.trades += 1;
+    row.wins += result > 0 ? 1 : 0;
     dailyRows.set(key, row);
   }
   const thisMonthRows = new Map<string, { pnl: number; trades: number }>();
@@ -272,15 +278,17 @@ export async function getAnalyticsPageData(params: TradeSearchParams) {
   }));
   const thisMonthDate = new Date(currentMonth + "-01T00:00:00.000Z");
   const miniDays = monthGrid(thisMonthDate.getUTCFullYear(), thisMonthDate.getUTCMonth() + 1).map((day) => ({
-    ...day, pnl: dailyRows.get(day.key)?.pnl ?? 0, trades: dailyRows.get(day.key)?.trades ?? 0,
+    ...day, pnl: dailyRows.get(day.key)?.pnl ?? 0, trades: dailyRows.get(day.key)?.trades ?? 0, wins: dailyRows.get(day.key)?.wins ?? 0,
   }));
 
   return {
-    timezone, selectedAccountId, selectedAccountName: selectedAccount?.name ?? (selectedAccountId === "all" ? "All accounts" : "Account unavailable"),
+    timezone, userName: user.name ?? "Trader", greeting: localHour(now, timezone) < 12 ? "morning" : localHour(now, timezone) < 17 ? "afternoon" : "evening",
+    currentDateLabel: new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: timezone }).format(now),
+    selectedAccountId, selectedAccountName: selectedAccount?.name ?? (selectedAccountId === "all" ? "All accounts" : "Account unavailable"),
     accounts: accounts.map(({ id, name, currency: accountCurrency }) => ({ id, name, currency: accountCurrency })),
     currency, mixedCurrencies: currency === null,
     rangeBounds: bounds ? { start: bounds.gte.toISOString(), end: bounds.lt.toISOString() } : null,
-    summary: rangeSummary, currentBalance: allEquity.endingBalance, equity: rangeEquity,
+    summary: rangeSummary, previousSummary, currentBalance: allEquity.endingBalance, equity: rangeEquity,
     risk: {
       todayPnl, dailyUsed: Math.max(0, -todayPnl), dailyLimit,
       dailyProgress: dailyLimit > 0 ? Math.max(0, -todayPnl) / dailyLimit * 100 : null,
@@ -289,7 +297,7 @@ export async function getAnalyticsPageData(params: TradeSearchParams) {
       monthPnl, monthlyTarget, monthlyTargetProgress: monthlyTarget > 0 ? monthPnl / monthlyTarget * 100 : null,
     },
     recentTrades,
-    miniCalendar: { label: monthName(thisMonthDate.getUTCFullYear(), thisMonthDate.getUTCMonth() + 1), days: miniDays },
+    miniCalendar: { label: monthName(thisMonthDate.getUTCFullYear(), thisMonthDate.getUTCMonth() + 1), todayKey: today, days: miniDays },
     insights: {
       bestSession: bestSession ? { name: bestSession.name, avgR: bestSession.avgR, trades: bestSession.trades } : null,
       costliestMistake: costliestMistake ? { name: costliestMistake.name, cost: costliestMistake.cost, count: costliestMistake.count } : null,
@@ -300,7 +308,9 @@ export async function getAnalyticsPageData(params: TradeSearchParams) {
       dailyRows: [...dailyRows.entries()].map(([date, row]) => ({ date, ...row })),
       trades: filtered.filter(closed).map((trade) => ({
         id: trade.id, symbol: trade.symbol, direction: trade.direction, session: trade.session,
-        date: dateKey(tradeDate(trade), timezone), netPnl: metrics(trade).netPnl, rMultiple: metrics(trade).rMultiple,
+        date: dateKey(tradeDate(trade), timezone), closedAt: tradeDate(trade).toISOString(),
+        netPnl: metrics(trade).netPnl, grossPnl: trade.grossPnl ?? metrics(trade).netPnl,
+        rMultiple: metrics(trade).rMultiple, planFollowed: trade.planFollowed,
       })),
     },
   };

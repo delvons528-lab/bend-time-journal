@@ -42,9 +42,27 @@ The redesign uses the existing dark and light color tokens as its base. The six 
 - After screenshots: `screenshots/stage-2-after/` (84 captures across public/app routes, themes, and sizes).
 - Reviewed dashboard, calendar, settings, and trades captures in desktop and mobile layouts.
 
+## Stage 3 — Dashboard and charts: complete
+
+- Reworked the six dashboard KPIs into a responsive bento layout with a larger P&L card, count-up values, appropriate metric sparklines, and delta chips against the preceding same-length date range.
+- Added a timezone-aware greeting and date with a one-line summary of closed trades, win rate, and net P&L when a single currency is selected.
+- Added a currency/R segmented chart control, custom crosshair tooltip, muted axes, animated gradient area, and drawdown shading. The R view reuses each trade's existing R multiple.
+- Refined the monthly calendar into a four-step P&L heatmap with a today ring and a keyboard-focusable hover summary for P&L, trade count, and win rate. Mixed-currency activity uses count-based intensity without summing currencies.
+- Added safe/caution/danger risk labels, 50% and 80% guide marks, and clearer used-of-limit values. Existing risk calculations and status thresholds remain unchanged.
+- Reshaped insights into compact headline cards and paired the mobile KPIs so no card is stranded on its own row.
+
+### Stage 3 verification
+
+- `npm run build` — passed.
+- `npm run lint` — passed using `npm.cmd` because PowerShell blocks the `npm.ps1` shim.
+- `npm run test` — passed (1 file, 8 tests).
+- Before screenshots: `screenshots/baseline/` and `screenshots/stage-2-after/`.
+- After screenshots: `screenshots/stage-3-after/` (84 captures across public/app routes, themes, and sizes).
+- Reviewed dashboard screenshots in dark/light desktop and mobile layouts.
+- Playwright check at 360px: viewport, document, and body widths all measured 360px; R mode activated and a calendar hover summary appeared.
+
 ## Remaining stages
 
-- Stage 3: dashboard layout and chart refinements.
 - Stage 4: trades, case studies, and trade forms.
 - Stage 5: auth and remaining workspace pages.
 - Stage 6: landing page consistency and final quality review.
@@ -52,6 +70,7 @@ The redesign uses the existing dark and light color tokens as its base. The six 
 ## Decisions and remaining rough edges
 
 - Existing currency and R calculations remain untouched.
-- The product still needs credible per-period comparison series before KPI delta chips can be populated.
+- Bounded dashboard ranges compare with the immediately preceding interval of the same duration using the existing summary formulas. All-time ranges have no bounded previous period, so their delta chips are omitted.
+- Dashboard sparklines and the R curve derive from the selected range's already-fetched trades; no trade result formulas were changed.
 - Empty states and error/loading coverage vary by existing page; they will be handled with the page-specific redesign stages.
 - The shell reads the shared account overview to show current balance and maximum drawdown; very large journals may need this summary query made lighter.
