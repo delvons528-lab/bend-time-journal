@@ -21,6 +21,13 @@ export type AccountOption = {
   startingBalance: number;
 };
 
+export type AccountStatusOption = AccountOption & {
+  currentBalance: number;
+  maxDrawdown: number;
+  maxDrawdownLimit: number;
+  maxDrawdownProgress: number | null;
+};
+
 export type AppUser = {
   id: string;
   name: string;
