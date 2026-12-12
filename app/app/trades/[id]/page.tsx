@@ -23,6 +23,10 @@ function dateTime(value: Date | null, timezone: string) {
   }
 }
 
+function price(value: number | null) {
+  return value == null ? "Not recorded" : new Intl.NumberFormat(undefined, { maximumFractionDigits: 5 }).format(value);
+}
+
 function Detail({ label, value, mono = false }: { label: string; value: string | number | null; mono?: boolean }) {
   return <div className="case-detail-item"><span>{label}</span><b className={mono ? "mono" : ""}>{value == null || value === "" ? "—" : value}</b></div>;
 }
@@ -54,6 +58,27 @@ export default async function TradeCasePage({
     <section className="trade-case-panel screenshot-panel">
       <div className="trade-case-panel-heading"><div><p className="eyebrow">MARKET CONTEXT</p><h2>Before and after</h2></div><span><ShieldCheck size={14} /> Private to your account</span></div>
       <ScreenshotViewer beforeUrl={trade.beforeScreenshotUrl} afterUrl={trade.afterScreenshotUrl} />
+    </section>
+
+    <section className="trade-case-panel trade-case-timeline-panel">
+      <div className="trade-case-panel-heading"><div><p className="eyebrow">TRADE SEQUENCE</p><h2>Plan, entry, and exit</h2></div></div>
+      <ol className="trade-case-timeline">
+        <li className={trade.plannedEntry === null ? "is-pending" : "is-complete"}>
+          <span className="trade-timeline-marker">01</span>
+          <div><small>PLANNED</small><b>{trade.plannedEntry === null ? "No planned entry recorded" : `Planned entry ${price(trade.plannedEntry)}`}</b><span>{trade.stopLoss === null ? "No stop level recorded" : `Stop ${price(trade.stopLoss)}`}{trade.takeProfit !== null ? ` · Target ${price(trade.takeProfit)}` : ""}</span></div>
+          <time>Before entry</time>
+        </li>
+        <li className="is-complete">
+          <span className="trade-timeline-marker">02</span>
+          <div><small>ENTERED</small><b>{trade.direction} {trade.symbol} at {price(trade.actualEntry)}</b><span>{trade.lotSize} lots · {trade.session} session</span></div>
+          <time>{dateTime(trade.entryAt, timezone)}</time>
+        </li>
+        <li className={trade.exitAt ? "is-complete" : "is-current"}>
+          <span className="trade-timeline-marker">03</span>
+          <div><small>{trade.exitAt ? "EXITED" : "OPEN"}</small><b>{trade.exitAt ? `Closed at ${price(trade.actualExit)}` : "Position remains open"}</b><span>{trade.exitReason ?? (trade.exitAt ? "No exit reason recorded" : "No exit has been recorded")}</span></div>
+          <time>{dateTime(trade.exitAt, timezone)}</time>
+        </li>
+      </ol>
     </section>
 
     <div className="trade-case-grid">

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
 import { requireUserId } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { removeOwnedTradeScreenshot, isOwnedScreenshotUrl } from "@/lib/storage";
@@ -53,11 +54,38 @@ async function validateOwnedRelations(
   return null;
 }
 
-function tradeData(data: z.output<typeof tradeFormSchema>) {
-  const { mistakeTagIds, ...fields } = data;
+async function resolveSetupId(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  data: z.output<typeof tradeFormSchema>,
+) {
+  const name = data.setupName?.trim();
+  if (!name) return data.setupId;
+
+  const setups = await tx.playbookSetup.findMany({ where: { userId }, select: { id: true, name: true, isActive: true } });
+  const existing = setups.find((setup) => setup.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    if (!existing.isActive) await tx.playbookSetup.updateMany({ where: { id: existing.id, userId }, data: { isActive: true } });
+    return existing.id;
+  }
+
+  const setup = await tx.playbookSetup.upsert({
+    where: { userId_name: { userId, name } },
+    create: { userId, name },
+    update: { isActive: true },
+    select: { id: true },
+  });
+  return setup.id;
+}
+
+function tradeData(data: z.output<typeof tradeFormSchema>, setupId: string | null) {
+  const { mistakeTagIds, setupName, setupId: _selectedSetupId, ...fields } = data;
   void mistakeTagIds;
+  void setupName;
+  void _selectedSetupId;
   return {
     ...fields,
+    setupId,
     netPnl: calculateNetPnl(data.grossPnl, data.fees),
   };
 }
@@ -82,13 +110,18 @@ export async function createTradeAction(input: unknown): Promise<ActionResult> {
 
   try {
     const { mistakeTagIds } = parsed.data;
-    await prisma.trade.create({
-      data: {
-        ...tradeData(parsed.data),
-        mistakeTags: { create: mistakeTagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) },
-      },
+    await prisma.$transaction(async (tx) => {
+      const setupId = await resolveSetupId(tx, userId, parsed.data);
+      await tx.trade.create({
+        data: {
+          ...tradeData(parsed.data, setupId),
+          mistakeTags: { create: mistakeTagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) },
+        },
+      });
     });
     revalidatePath("/app/trades");
+    revalidatePath("/app/trades/new");
+    if (parsed.data.setupName) revalidatePath("/app/playbook");
     revalidatePath("/app/dashboard");
     return { ok: true, message: "Trade logged." };
   } catch {
@@ -119,7 +152,8 @@ export async function updateTradeAction(id: string, input: unknown): Promise<Act
         select: { id: true },
       });
       if (!owned) throw new Error("Trade no longer belongs to this account.");
-      await tx.trade.update({ where: { id: validId.data }, data: tradeData(parsed.data) });
+      const setupId = await resolveSetupId(tx, userId, parsed.data);
+      await tx.trade.update({ where: { id: validId.data }, data: tradeData(parsed.data, setupId) });
       await tx.tradeMistake.deleteMany({ where: { tradeId: validId.data } });
       if (mistakeTagIds.length) {
         await tx.tradeMistake.createMany({ data: mistakeTagIds.map((tagId) => ({ tradeId: validId.data, tagId })) });
@@ -131,6 +165,8 @@ export async function updateTradeAction(id: string, input: unknown): Promise<Act
     ]);
     revalidatePath("/app/trades");
     revalidatePath(`/app/trades/${validId.data}`);
+    revalidatePath("/app/trades/new");
+    if (parsed.data.setupName) revalidatePath("/app/playbook");
     revalidatePath("/app/dashboard");
     return { ok: true, redirectTo: `/app/trades/${validId.data}`, message: "Trade updated." };
   } catch {

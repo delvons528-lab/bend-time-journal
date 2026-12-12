@@ -7,10 +7,12 @@ export function PreTradeChecklist({
   setupName,
   criteria,
   onClose,
+  onStart,
 }: {
   setupName: string;
   criteria: { id: string; label: string }[];
   onClose: () => void;
+  onStart?: () => void;
 }) {
   const [checked, setChecked] = useState<string[]>([]);
   const ready = criteria.length > 0 && checked.length === criteria.length;
@@ -33,7 +35,7 @@ export function PreTradeChecklist({
         })}
       </div>
       {ready ? <p className="checklist-ready"><Check size={14} /> Ready to enter</p> : <p className="checklist-count">{checked.length} of {criteria.length} conditions confirmed</p>}
-      <button className="button button-primary checklist-done" type="button" disabled={!ready} onClick={onClose}>{ready ? "Return to trade" : "Check each condition"}</button>
+      <button className="button button-primary checklist-done" type="button" disabled={!ready} onClick={onStart ?? onClose}>{ready ? onStart ? "Start trade from checklist" : "Return to trade" : "Check each condition"}</button>
     </section>
   </div>;
 }

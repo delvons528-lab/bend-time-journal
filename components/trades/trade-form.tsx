@@ -19,7 +19,7 @@ export type TradeFormDefaults = {
   accountId: string;
   symbol: string;
   direction: "Long" | "Short";
-  session: "Asia" | "London" | "NY AM" | "NY PM";
+  session: string;
   entryAt: string;
   exitAt: string;
   plannedEntry: number | null;
@@ -33,6 +33,7 @@ export type TradeFormDefaults = {
   grossPnl: number | null;
   exitReason: string | null;
   setupId: string | null;
+  setupName: string;
   marketCondition: string | null;
   preEmotion: string | null;
   postEmotion: string | null;
@@ -45,7 +46,7 @@ export type TradeFormDefaults = {
   afterScreenshotUrl: string | null;
 };
 
-type AccountChoice = { id: string; name: string; currency: string; isArchived?: boolean };
+type AccountChoice = { id: string; name: string; currency: string; startingBalance?: number; riskBalance?: number; isArchived?: boolean };
 type SetupChoice = { id: string; name: string; entryCriteria: { id: string; label: string; position?: number }[] };
 type TagChoice = { id: string; name: string };
 type TradeFormInput = z.input<typeof tradeFormSchema>;
@@ -57,7 +58,7 @@ function localDateTime(value: string) {
   return format(new Date(date.getTime() - date.getTimezoneOffset() * 60_000), "yyyy-MM-dd'T'HH:mm");
 }
 
-function createDefaults(accountId: string, entryAt: string, initial?: TradeFormDefaults): TradeFormDefaults {
+function createDefaults(accountId: string, entryAt: string, defaultRisk: number, initial?: TradeFormDefaults, initialSetupId?: string): TradeFormDefaults {
   return initial ? { ...initial, entryAt: localDateTime(initial.entryAt), exitAt: initial.exitAt ? localDateTime(initial.exitAt) : "" } : {
     accountId,
     symbol: "",
@@ -71,11 +72,12 @@ function createDefaults(accountId: string, entryAt: string, initial?: TradeFormD
     takeProfit: null,
     actualExit: null,
     lotSize: null,
-    initialRisk: null,
+    initialRisk: defaultRisk,
     fees: 0,
     grossPnl: null,
     exitReason: null,
-    setupId: null,
+    setupId: initialSetupId ?? null,
+    setupName: "",
     marketCondition: null,
     preEmotion: null,
     postEmotion: null,
@@ -123,8 +125,11 @@ export function TradeForm({
   emotionTags,
   initialAccountId,
   initialEntryAt,
+  initialSetupId,
   initialValues,
   tradeId,
+  defaultRisk = 100,
+  riskUnit = "USD",
   queryString,
 }: {
   accounts: AccountChoice[];
@@ -133,15 +138,25 @@ export function TradeForm({
   emotionTags: TagChoice[];
   initialAccountId: string;
   initialEntryAt: string;
+  initialSetupId?: string;
   initialValues?: TradeFormDefaults;
   tradeId?: string;
+  defaultRisk?: number;
+  riskUnit?: "USD" | "PERCENT";
   queryString: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState("");
   const [checklistSetupId, setChecklistSetupId] = useState<string | null>(null);
-  const defaults = createDefaults(initialAccountId, initialEntryAt, initialValues);
+  const [ratingPreview, setRatingPreview] = useState<number | null>(null);
+  function defaultRiskForAccount(accountId: string) {
+    if (riskUnit !== "PERCENT") return defaultRisk;
+    const account = accounts.find((item) => item.id === accountId);
+    const balance = account?.riskBalance && account.riskBalance > 0 ? account.riskBalance : account?.startingBalance ?? 0;
+    return Math.max(0.01, Math.round(balance * defaultRisk) / 100);
+  }
+  const defaults = createDefaults(initialAccountId, initialEntryAt, defaultRiskForAccount(initialAccountId), initialValues, initialSetupId);
   const form = useForm<TradeFormInput, unknown, TradeFormOutput>({
     resolver: zodResolver(tradeFormSchema),
     defaultValues: defaults,
@@ -184,7 +199,8 @@ export function TradeForm({
         }
         toast.success(result.message ?? "Trade saved.");
         if (mode === "add-another" && !tradeId) {
-          form.reset(createDefaults(initialAccountId, new Date().toISOString()));
+          form.reset(createDefaults(initialAccountId, new Date().toISOString(), defaultRiskForAccount(initialAccountId)));
+          router.refresh();
           return;
         }
         const basePath = tradeId ? result.redirectTo ?? `/app/trades/${tradeId}` : "/app/trades";
@@ -215,13 +231,16 @@ export function TradeForm({
         <section className="trade-form-section">
           <div className="trade-form-section-heading"><span className="trade-section-number">01</span><div><h2>Identity</h2><p>Set the instrument, timing, and account for this trade.</p></div></div>
           <div className="trade-form-grid">
-            <label className="form-field"><span>Trading account</span><select {...form.register("accountId")}>{filteredAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}{account.isArchived ? " · Archived" : ""}</option>)}</select>{formErrorFor("accountId")}</label>
+            <label className="form-field"><span>Trading account</span><select {...form.register("accountId", { onChange: (event) => {
+              if (!initialValues && !form.formState.dirtyFields.initialRisk) form.setValue("initialRisk", defaultRiskForAccount(event.target.value));
+            } })}>{filteredAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}{account.isArchived ? " · Archived" : ""}</option>)}</select>{formErrorFor("accountId")}</label>
             <label className="form-field"><span>Symbol</span><input placeholder="EURUSD" autoCapitalize="characters" {...form.register("symbol")} />{formErrorFor("symbol")}</label>
             <label className="form-field"><span>Direction</span><select {...form.register("direction")}><option value="Long">Long</option><option value="Short">Short</option></select></label>
-            <label className="form-field"><span>Session</span><select {...form.register("session")}><option>Asia</option><option>London</option><option>NY AM</option><option>NY PM</option></select></label>
+            <label className="form-field"><span>Session or time window</span><input list="trade-session-options" maxLength={40} placeholder="e.g. London / New York overlap" {...form.register("session")} /><datalist id="trade-session-options"><option value="Asia" /><option value="London" /><option value="NY AM" /><option value="NY PM" /></datalist>{formErrorFor("session")}</label>
             <label className="form-field"><span>Entry date and time</span><input type="datetime-local" {...form.register("entryAt")} />{formErrorFor("entryAt")}</label>
             <label className="form-field"><span>Exit date and time <small>(leave blank if open)</small></span><input type="datetime-local" {...form.register("exitAt")} />{formErrorFor("exitAt")}</label>
-            <label className="form-field form-field-wide"><span>Playbook setup</span><select {...form.register("setupId")}><option value="">No setup selected</option>{setups.map((setup) => <option key={setup.id} value={setup.id}>{setup.name}</option>)}</select></label>
+            <label className="form-field form-field-wide"><span>Playbook setup</span><select {...form.register("setupId", { onChange: () => form.setValue("setupName", "", { shouldDirty: true }) })}><option value="">No setup selected</option>{setups.map((setup) => <option key={setup.id} value={setup.id}>{setup.name}</option>)}</select></label>
+            <label className="form-field form-field-wide"><span>Or enter your strategy</span><input maxLength={80} placeholder="e.g. Liquidity sweep and reclaim" {...form.register("setupName", { onChange: () => form.setValue("setupId", "", { shouldDirty: true }) })} />{formErrorFor("setupName")}<small className="field-hint">New strategy names are saved to your Playbook for reuse.</small></label>
           </div>
           {selectedSetup?.entryCriteria.length ? <div className="setup-checklist-prompt"><div><ListChecks size={15} /><span><b>{selectedSetup.name}</b><small>{selectedSetup.entryCriteria.length} entry criteria</small></span></div><button type="button" onClick={() => setChecklistSetupId(selectedSetup.id)}><ClipboardCheck size={14} /> Run pre-trade checklist</button></div> : null}
         </section>
@@ -246,11 +265,11 @@ export function TradeForm({
         <section className="trade-form-section">
           <div className="trade-form-section-heading"><span className="trade-section-number">03</span><div><h2>Context &amp; psychology</h2><p>Capture the conditions and state of mind around the decision.</p></div></div>
           <div className="trade-form-grid">
-            <label className="form-field"><span>Market condition</span><select {...form.register("marketCondition")}><option value="">Not selected</option><option>Trending</option><option>Ranging</option><option>High volatility</option><option>News-driven</option></select></label>
+            <label className="form-field"><span>Market condition</span><input list="market-condition-options" maxLength={80} placeholder="Choose or add a condition" {...form.register("marketCondition")} /><datalist id="market-condition-options"><option value="Trending" /><option value="Ranging" /><option value="High volatility" /><option value="News-driven" /></datalist></label>
             <label className="form-field"><span>Plan followed</span><select {...form.register("planFollowed", { setValueAs: (value) => value === "" ? null : value === "true" })}><option value="">Not recorded</option><option value="true">Yes</option><option value="false">No</option></select></label>
             <div className="form-field form-field-wide"><span>Pre-trade emotion</span><div className="emotion-chip-list">{emotionTags.map((tag) => <button type="button" key={tag.id} className={`emotion-select-chip${watched.preEmotion === tag.name ? " selected" : ""}`} aria-pressed={watched.preEmotion === tag.name} onClick={() => setEmotion("preEmotion", tag.name)}>{tag.name}</button>)}</div></div>
             <div className="form-field form-field-wide"><span>Post-trade emotion</span><div className="emotion-chip-list">{emotionTags.map((tag) => <button type="button" key={tag.id} className={`emotion-select-chip${watched.postEmotion === tag.name ? " selected" : ""}`} aria-pressed={watched.postEmotion === tag.name} onClick={() => setEmotion("postEmotion", tag.name)}>{tag.name}</button>)}</div></div>
-            <div className="form-field form-field-wide"><span>Execution rating</span><div className="execution-rating" role="group" aria-label="Execution rating from one to five">{[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} aria-label={`${rating} out of 5 stars`} aria-pressed={watched.executionRating === rating} onClick={() => form.setValue("executionRating", watched.executionRating === rating ? null : rating, { shouldDirty: true })}><Star size={20} fill={(watched.executionRating ?? 0) >= rating ? "currentColor" : "none"} /></button>)}<small>{watched.executionRating ? `${watched.executionRating}/5` : "Not rated"}</small></div>{formErrorFor("executionRating")}</div>
+            <div className="form-field form-field-wide"><span>Execution rating</span><div className="execution-rating" role="group" aria-label="Execution rating from one to five">{[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} aria-label={`${rating} out of 5 stars`} aria-pressed={watched.executionRating === rating} onMouseEnter={() => setRatingPreview(rating)} onMouseLeave={() => setRatingPreview(null)} onFocus={() => setRatingPreview(rating)} onBlur={() => setRatingPreview(null)} onClick={() => form.setValue("executionRating", watched.executionRating === rating ? null : rating, { shouldDirty: true })}><Star size={20} fill={(ratingPreview ?? watched.executionRating ?? 0) >= rating ? "currentColor" : "none"} /></button>)}<small aria-live="polite">{ratingPreview ? `Preview ${ratingPreview}/5` : watched.executionRating ? `${watched.executionRating}/5` : "Not rated"}</small></div>{formErrorFor("executionRating")}</div>
             <div className="form-field form-field-wide"><span>Mistake tags</span><div className="mistake-chip-list">{mistakeTags.map((tag) => <button type="button" key={tag.id} className={`mistake-select-chip${selectedMistakes.includes(tag.id) ? " selected" : ""}`} aria-pressed={selectedMistakes.includes(tag.id)} onClick={() => toggleMistake(tag.id)}>{tag.name}</button>)}</div>{formErrorFor("mistakeTagIds")}</div>
           </div>
         </section>

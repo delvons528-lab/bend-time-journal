@@ -61,9 +61,25 @@ The redesign uses the existing dark and light color tokens as its base. The six 
 - Reviewed dashboard screenshots in dark/light desktop and mobile layouts.
 - Playwright check at 360px: viewport, document, and body widths all measured 360px; R mode activated and a calendar hover summary appeared.
 
+## Stage 4 — Trades, case study, and forms: complete
+
+- Refined the trade table with sticky headers and selection column, subtle row hover, session/exit badges, color-coded mono results, compact/comfortable density, and a column visibility menu.
+- Added removable chips for each active filter, plus a clear-all action that preserves the account and date-range context. Existing sorting, filtering, pagination, bulk actions, and links remain wired to their current routes and actions.
+- Polished the four trade-form sections, sticky live calculation ticket, emotion and mistake chips, upload dropzones, and added a keyboard and pointer star-rating preview.
+- Strengthened the case-study result header, before/after image cards, zoom transition, and psychology panel. Added a planned → entered → exited timeline using the existing trade fields; screenshot modal now restores focus and locks background scrolling while open.
+
+### Stage 4 verification
+
+- `npm run build` — passed.
+- `npm run lint` — passed using `npm.cmd` because PowerShell blocks the `npm.ps1` shim.
+- `npm run test` — passed (1 file, 8 tests).
+- Before screenshots: `screenshots/stage-3-after/`.
+- After screenshots: `screenshots/stage-4-after/` (84 captures across public/app routes, themes, and sizes).
+- Reviewed trade log, new-trade form, and case-study screenshots in dark/light desktop and mobile layouts.
+- Playwright check at 360px: compact density activated, Session column hidden, Long filter chip removed its URL filter, star hover showed `Preview 4/5`, and document/body widths remained 360px.
+
 ## Remaining stages
 
-- Stage 4: trades, case studies, and trade forms.
 - Stage 5: auth and remaining workspace pages.
 - Stage 6: landing page consistency and final quality review.
 

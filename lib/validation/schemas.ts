@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACCOUNT_TYPES, DIRECTIONS, RISK_UNITS, SESSIONS } from "@/types";
+import { ACCOUNT_TYPES, DIRECTIONS, RISK_UNITS } from "@/types";
 
 const email = z.string().trim().email("Enter a valid email address.").max(254).transform((value) => value.toLowerCase());
 const password = z.string()
@@ -64,7 +64,7 @@ export const tradingAccountSchema = z.object({
 export const playbookSetupSchema = z.object({
   name: z.string().trim().min(2, "Enter a setup name.").max(80),
   description: z.string().trim().max(500).default(""),
-  entryCriteria: z.array(z.string().trim().min(2).max(160)).max(12),
+  entryCriteria: z.array(z.string().trim().min(2).max(160)).max(50),
 });
 
 const nullableNumber = z.preprocess(
@@ -101,7 +101,7 @@ export const tradeFormSchema = z.object({
   accountId: z.string().trim().min(1, "Choose an account.").max(120),
   symbol: z.string().trim().toUpperCase().min(3, "Enter a symbol.").max(20).regex(/^[A-Z0-9._/-]+$/, "Use letters or numbers for the symbol."),
   direction: z.enum(DIRECTIONS),
-  session: z.enum(SESSIONS),
+  session: z.string().trim().min(1, "Enter a session or time window.").max(40, "Use 40 characters or fewer."),
   entryAt: z.coerce.date().refine((value) => Number.isFinite(value.getTime()), "Enter a valid entry date."),
   exitAt: nullableDate,
   plannedEntry: nullableNumber,
@@ -115,6 +115,7 @@ export const tradeFormSchema = z.object({
   grossPnl: nullableNumber,
   exitReason: nullableText(80),
   setupId: nullableText(120),
+  setupName: nullableText(80),
   marketCondition: nullableText(80),
   preEmotion: nullableText(40),
   postEmotion: nullableText(40),
@@ -126,6 +127,12 @@ export const tradeFormSchema = z.object({
   beforeScreenshotUrl: nullableText(300),
   afterScreenshotUrl: nullableText(300),
 }).superRefine((trade, ctx) => {
+  if (trade.setupId && trade.setupName) {
+    ctx.addIssue({ code: "custom", path: ["setupName"], message: "Choose a Playbook setup or enter a new strategy, not both." });
+  }
+  if (trade.setupName && trade.setupName.length < 2) {
+    ctx.addIssue({ code: "custom", path: ["setupName"], message: "Enter at least 2 characters for the strategy name." });
+  }
   if (trade.exitAt && trade.exitAt <= trade.entryAt) {
     ctx.addIssue({ code: "custom", path: ["exitAt"], message: "Exit time must be after entry time." });
   }
@@ -154,7 +161,7 @@ export const tradeFormSchema = z.object({
 export const tradeListFilterSchema = z.object({
   q: z.string().trim().max(100).optional().default(""),
   direction: z.enum(DIRECTIONS).optional(),
-  session: z.enum(SESSIONS).optional(),
+  session: z.string().trim().min(1).max(40).optional(),
   setupId: z.string().trim().max(120).optional(),
   exitReason: z.string().trim().max(80).optional(),
   mistakeTagId: z.string().trim().max(120).optional(),
@@ -180,6 +187,15 @@ export const screenshotUploadSchema = z.object({
 });
 
 export const riskUnitSchema = z.enum(RISK_UNITS);
+export const profileNameSchema = z.object({
+  name: z.string().trim().min(2, "Enter at least 2 characters.").max(80, "Use 80 characters or fewer."),
+});
+export const userPreferencesSchema = z.object({
+  timezone: onboardingProfileSchema.shape.timezone,
+  baseCurrency: onboardingProfileSchema.shape.baseCurrency,
+  riskUnit: riskUnitSchema,
+  defaultRisk: z.coerce.number().finite().positive("Default risk must be greater than zero."),
+});
 
 export type LoginInput = z.input<typeof loginSchema>;
 export type RegisterInput = z.input<typeof registerSchema>;

@@ -16,6 +16,7 @@ model User {
   timezone         String                @default("Africa/Nairobi")
   baseCurrency     String                @default("USD")
   riskUnit         String                @default("USD")
+  defaultRisk      Float                 @default(100)
   defaultAccountId String?
   emailVerified    DateTime?
   onboardingCompletedAt DateTime?
@@ -26,6 +27,7 @@ model User {
   setups           PlaybookSetup[]
   tags             Tag[]
   importBatches    ImportBatch[]
+  importMappingTemplates ImportMappingTemplate[]
   resetTokens      PasswordResetToken[]
   authAccounts     Account[]
   sessions         Session[]
@@ -154,6 +156,8 @@ model ImportBatch {
   accountId  String
   fileName   String
   rowCount   Int
+  skippedCount Int            @default(0)
+  errorCount   Int            @default(0)
   importedAt DateTime        @default(now())
   user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   account    TradingAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -161,6 +165,19 @@ model ImportBatch {
 
   @@index([userId, importedAt])
   @@index([accountId])
+}
+
+model ImportMappingTemplate {
+  id          String   @id @default(cuid())
+  userId      String
+  broker      String
+  mappingJson String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, broker])
+  @@index([userId])
 }
 
 model PasswordResetToken {

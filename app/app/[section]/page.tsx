@@ -5,12 +5,12 @@ const sections: Record<string, { label: string; phase: string; description: stri
   trades: { label: "Trades", phase: "Phase 2", description: "Trade logging, calculations, search, and case studies are next." },
   calendar: { label: "Calendar", phase: "Phase 3", description: "The monthly P&L calendar will summarize closed trades here." },
   analytics: { label: "Analytics", phase: "Phase 3", description: "Performance breakdowns will be built from your own journal data." },
-  playbook: { label: "Playbook", phase: "Phase 4", description: "Setup cards and interactive entry checklists will live here." },
-  accounts: { label: "Accounts", phase: "Phase 4", description: "Account editing, balances, and risk rule details will be added here." },
-  import: { label: "Import", phase: "Phase 4", description: "CSV mapping, preview, import history, and undo will be added here." },
-  settings: { label: "Settings", phase: "Phase 5", description: "Preferences, appearance, tags, security, and data controls will be added here." },
-  help: { label: "Help", phase: "Phase 5", description: "Metric guides, import instructions, and keyboard shortcuts will be added here." },
-  profile: { label: "Profile", phase: "Phase 5", description: "Your profile details and personal statistics will be added here." },
+  playbook: { label: "Playbook", phase: "Phase 4", description: "Manage setups and the entry criteria used in your journal." },
+  accounts: { label: "Accounts", phase: "Phase 4", description: "Manage trading accounts, balances, and risk rules." },
+  import: { label: "Import", phase: "Phase 4", description: "Map, preview, import, and undo broker CSV trade records." },
+  settings: { label: "Settings", phase: "Phase 5", description: "Set reporting preferences, manage tags, update sign-in security, and export journal data." },
+  help: { label: "Help", phase: "Phase 5", description: "Read metric guides, CSV import instructions, and keyboard shortcuts." },
+  profile: { label: "Profile", phase: "Phase 5", description: "Update your profile details and review your journal activity." },
 };
 
 export default async function AppSectionPage({ params }: { params: Promise<{ section: string }> }) {

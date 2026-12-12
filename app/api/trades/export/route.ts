@@ -12,18 +12,31 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const params = Object.fromEntries(url.searchParams.entries()) as TradeSearchParams;
   const trades = await getAllFilteredTrades(params);
-  const header = ["Date", "Symbol", "Direction", "Session", "Setup", "Net P&L", "R-Multiple", "Exit Reason", "Plan Followed", "Rating", "Pre-trade thesis", "Post-trade notes"];
+  const header = ["Date", "Exit date", "Symbol", "Direction", "Session", "Setup", "Planned entry", "Entry price", "Stop loss", "Take profit", "Exit price", "Lot size", "Initial risk", "Fees", "Gross P&L", "Net P&L", "R-Multiple", "Exit reason", "Market condition", "Pre-trade emotion", "Post-trade emotion", "Plan followed", "Rating", "Pre-trade thesis", "Post-trade notes"];
   const rows = trades.map((trade) => {
     const metrics = calculateTradeMetrics(trade);
     return [
       csvCell(trade.entryAt.toISOString()),
+      csvCell(trade.exitAt?.toISOString()),
       csvCell(trade.symbol, true),
       csvCell(trade.direction, true),
       csvCell(trade.session, true),
       csvCell(trade.setup?.name, true),
+      csvCell(trade.plannedEntry),
+      csvCell(trade.actualEntry),
+      csvCell(trade.stopLoss),
+      csvCell(trade.takeProfit),
+      csvCell(trade.actualExit),
+      csvCell(trade.lotSize),
+      csvCell(trade.initialRisk),
+      csvCell(trade.fees),
+      csvCell(trade.grossPnl),
       csvCell(trade.netPnl),
       csvCell(metrics.rMultiple),
       csvCell(trade.exitReason, true),
+      csvCell(trade.marketCondition, true),
+      csvCell(trade.preEmotion, true),
+      csvCell(trade.postEmotion, true),
       csvCell(trade.planFollowed == null ? "" : trade.planFollowed ? "Yes" : "No", true),
       csvCell(trade.executionRating),
       csvCell(trade.preTradeThesis, true),

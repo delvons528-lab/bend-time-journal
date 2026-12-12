@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Maximize2, X, ZoomIn } from "lucide-react";
 import { toast } from "sonner";
@@ -10,14 +10,23 @@ import { deleteTradeAction } from "@/app/app/trades/actions";
 export function ScreenshotViewer({ beforeUrl, afterUrl }: { beforeUrl: string | null; afterUrl: string | null }) {
   const [activeImage, setActiveImage] = useState<{ url: string; title: string } | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!activeImage) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.requestAnimationFrame(() => closeButtonRef.current?.focus());
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setActiveImage(null);
     }
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
   }, [activeImage]);
 
   const items = [{ title: "Before entry", url: beforeUrl }, { title: "After exit", url: afterUrl }];
@@ -30,7 +39,7 @@ export function ScreenshotViewer({ beforeUrl, afterUrl }: { beforeUrl: string | 
     </div>
     {activeImage ? <div className="screenshot-lightbox" role="presentation" onClick={() => setActiveImage(null)}>
       <section className="screenshot-lightbox-panel" role="dialog" aria-modal="true" aria-label={`${activeImage.title} screenshot`} onClick={(event) => event.stopPropagation()}>
-        <div className="screenshot-lightbox-toolbar"><b>{activeImage.title}</b><div><button type="button" aria-label={zoomed ? "Zoom out" : "Zoom in"} onClick={() => setZoomed(!zoomed)}><ZoomIn size={16} /></button><button type="button" aria-label="Close screenshot" onClick={() => setActiveImage(null)}><X size={17} /></button></div></div>
+        <div className="screenshot-lightbox-toolbar"><b>{activeImage.title}</b><div><button type="button" aria-label={zoomed ? "Zoom out" : "Zoom in"} onClick={() => setZoomed(!zoomed)}><ZoomIn size={16} /></button><button ref={closeButtonRef} type="button" aria-label="Close screenshot" onClick={() => setActiveImage(null)}><X size={17} /></button></div></div>
         <div className={`screenshot-lightbox-image${zoomed ? " zoomed" : ""}`}><Image src={activeImage.url} alt={`${activeImage.title} chart screenshot, enlarged`} fill unoptimized sizes="95vw" /></div>
       </section>
     </div> : null}
