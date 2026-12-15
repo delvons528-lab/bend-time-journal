@@ -6,6 +6,7 @@ import { signIn } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { ensureDefaultTags } from "@/lib/default-tags";
+import { sendEmail } from "@/lib/email";
 import { clearRateLimit, consumeRateLimit, rateLimitKey } from "@/lib/security/rate-limit";
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "@/lib/validation/schemas";
 import type { ActionResult } from "@/types";
@@ -81,10 +82,12 @@ export async function forgotPasswordAction(input: unknown): Promise<ActionResult
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
       await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
       await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } });
-      if (process.env.NODE_ENV === "development") {
-        const origin = process.env.AUTH_URL ?? "http://localhost:3000";
-        console.info(`[dev password reset] ${origin}/reset-password/${token}`);
-      }
+      const resetUrl = new URL(`/reset-password/${token}`, process.env.AUTH_URL ?? "http://localhost:3000").toString();
+      await sendEmail({
+        to: email,
+        subject: "Reset your Bend Time Journal password",
+        html: `<p>We received a request to reset your Bend Time Journal password.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 1 hour.</p>`,
+      });
     }
   } catch {
     // Return the same message regardless of account existence or delivery state.
