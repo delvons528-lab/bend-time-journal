@@ -1,12 +1,20 @@
 # Bend Time Journal progress
 
-## Done
+## Status
+
+- Phases 1 to 5: **COMPLETE**.
+- Vercel production-readiness implementation tasks: **COMPLETE**. PostgreSQL configuration, Vercel Blob uploads, Resend password-reset email, production Auth settings, `/api/health`, and deployment documentation are in place.
+- Production deployment itself is not verified. The PostgreSQL initial migration has not yet been generated because no PostgreSQL connection was available. Generate and commit that migration before deploying.
+
+## Completed phases
 
 - Phase 1: public landing page, registration, sign-in, password recovery, onboarding, and the authenticated app shell.
 - Phase 2: trade logging and editing, case studies, per-trade calculations, search and filters, CSV export, protected screenshot uploads, and calculation unit tests.
 - Phase 3: account- and date-filtered dashboard metrics, equity curve, current guardrail progress, monthly mini calendar, recent trades, journal insights, full P&L calendar with weekly totals and day details, and analytics for breakdowns, mistakes, psychology, time, and R distribution.
+- Phase 4: account management, Playbook setups and criteria, and broker CSV imports with mapping templates, validation, duplicate handling, and undo.
+- Phase 5: profile, workspace settings, and Help.
 
-## How to test
+## How to test locally
 
 - Sign in at http://localhost:3000/login with demo@bendtime.dev / Demo1234!
 - Review the dashboard at http://localhost:3000/app/dashboard. Change the account and date range in the top bar and confirm the figures update.
@@ -14,7 +22,7 @@
 - Open http://localhost:3000/app/analytics and switch each tab and breakdown.
 - Change the theme and check the pages at mobile width, including 360px.
 
-## Decisions I made
+## Decisions
 
 - Dashboard and analytics outcomes are grouped by exit time; open trades use entry time. This makes realized P&L land on the close date in the calendar.
 - The calendar month controls also set a matching custom global date range so the other pages keep the same selected period.
@@ -24,12 +32,13 @@
 
 ## Blocked / needs William
 
-- None at the Phase 3 checkpoint.
+- Create the Neon PostgreSQL database and set its production `DATABASE_URL`.
+- Generate and commit the initial PostgreSQL migration, then apply it with `npx prisma migrate deploy`. The repository currently has no migration files.
+- Create/configure the Vercel Blob store, Resend sender/API key, and Google OAuth client; add the required production variables in Vercel.
+- Deploy and verify `https://YOURDOMAIN/api/health`.
 
-## Known issues and suggested next steps
+## Known issues
 
-- Screenshot files are stored locally. Deployment should move them to cloud object storage.
-- The database currently uses SQLite. Deployment should use PostgreSQL with an additive migration.
-- Password reset currently logs a development link; deployment needs an email provider.
-- The dashboard analytics query currently loads the selected account history for aggregation; very large journals may benefit from database-side aggregation or pagination.
-- Phases 4 and 5 are next in the unattended work request.
+- The initial PostgreSQL migration and a live production deployment have not been verified.
+- The dashboard analytics query loads the selected account history for aggregation; very large journals may benefit from database-side aggregation or pagination.
+- Local development uses the local upload fallback only when `BLOB_READ_WRITE_TOKEN` is empty; production uploads require Vercel Blob configuration.
