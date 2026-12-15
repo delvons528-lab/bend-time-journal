@@ -45,6 +45,7 @@ const providers = [
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]),
   providers,
+  secret: process.env.AUTH_SECRET,
   trustHost: process.env.AUTH_TRUST_HOST === "true" || process.env.NODE_ENV === "development",
   pages: { signIn: "/login" },
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },

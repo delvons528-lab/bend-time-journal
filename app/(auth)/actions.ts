@@ -82,7 +82,9 @@ export async function forgotPasswordAction(input: unknown): Promise<ActionResult
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
       await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
       await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash, expiresAt } });
-      const resetUrl = new URL(`/reset-password/${token}`, process.env.AUTH_URL ?? "http://localhost:3000").toString();
+      const authUrl = process.env.AUTH_URL ?? (process.env.NODE_ENV === "development" ? "http://localhost:3000" : undefined);
+      if (!authUrl) throw new Error("AUTH_URL must be configured outside development.");
+      const resetUrl = new URL(`/reset-password/${token}`, authUrl).toString();
       await sendEmail({
         to: email,
         subject: "Reset your Bend Time Journal password",
