@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "../generated/prisma/client";
 import { defaultTags } from "../lib/default-tag-data";
 import { createPrismaAdapter } from "../lib/prisma-adapter";
+import { isOwnedScreenshotUrl, removeOwnedTradeScreenshot } from "../lib/storage";
 
 const DEMO_EMAIL = "demo@bendtime.dev";
 const DEMO_PASSWORD_HASH = "$2b$12$M4ZK1M4HpQuNtaguJQDtF.FQb9dQF40If/9t879LI99YwyeFG9W5G";
@@ -53,8 +54,18 @@ async function seed() {
   ]);
 
   const accountIds = [personal.id, prop.id];
+  const previousTrades = await prisma.trade.findMany({
+    where: { accountId: { in: accountIds } },
+    select: { beforeScreenshotUrl: true, afterScreenshotUrl: true },
+  });
   await prisma.trade.deleteMany({ where: { accountId: { in: accountIds } } });
   await prisma.importBatch.deleteMany({ where: { userId: user.id } });
+  const screenshotUrls = new Set(previousTrades.flatMap((trade) => [trade.beforeScreenshotUrl, trade.afterScreenshotUrl].filter((url): url is string => Boolean(url))));
+  await Promise.all([...screenshotUrls].map(async (url) => {
+    if (!isOwnedScreenshotUrl(user.id, url)) return;
+    const references = await prisma.trade.count({ where: { account: { is: { userId: user.id } }, OR: [{ beforeScreenshotUrl: url }, { afterScreenshotUrl: url }] } });
+    if (!references) await removeOwnedTradeScreenshot(user.id, url);
+  }));
   await prisma.playbookSetup.deleteMany({ where: { userId: user.id } });
   await prisma.tag.deleteMany({ where: { userId: user.id } });
   await prisma.user.update({ where: { id: user.id }, data: { defaultAccountId: personal.id } });
