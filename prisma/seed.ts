@@ -10,7 +10,9 @@ const PERSONAL_ACCOUNT_ID = "demo-account-personal";
 const PROP_ACCOUNT_ID = "demo-account-prop";
 const DAY = 24 * 60 * 60 * 1000;
 
-const adapter = createPrismaAdapter(process.env.DATABASE_URL ?? "file:./prisma/dev.db");
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error("DATABASE_URL must be set.");
+const adapter = createPrismaAdapter(databaseUrl);
 const prisma = new PrismaClient({ adapter });
 
 const round = (value: number) => Math.round(value * 100) / 100;
