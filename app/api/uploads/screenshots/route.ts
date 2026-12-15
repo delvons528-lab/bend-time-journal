@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { detectScreenshotMime, storeTradeScreenshot } from "@/lib/storage";
-import { MAX_SCREENSHOT_BYTES, screenshotUploadSchema } from "@/lib/validation/schemas";
+import { MAX_SCREENSHOT_BYTES, MAX_SCREENSHOT_SIZE_LABEL } from "@/lib/upload-limits";
+import { screenshotUploadSchema } from "@/lib/validation/schemas";
 
 const MAX_REQUEST_BYTES = MAX_SCREENSHOT_BYTES + 128 * 1024;
 
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
     const stored = await storeTradeScreenshot(session.user.id, bytes, detectedMime);
     return Response.json({ url: stored.url }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof RangeError) return Response.json({ error: "Choose an image smaller than 5 MB." }, { status: 413 });
+    if (error instanceof RangeError) return Response.json({ error: `Choose an image ${MAX_SCREENSHOT_SIZE_LABEL} or smaller.` }, { status: 413 });
     if (error instanceof TypeError) return Response.json({ error: error.message }, { status: 400 });
     return Response.json({ error: "We couldn't save that screenshot. Please try again." }, { status: 500 });
   }

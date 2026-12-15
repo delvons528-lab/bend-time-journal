@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SCREENSHOT_BYTES, MAX_SCREENSHOT_SIZE_LABEL } from "@/lib/upload-limits";
 import { ACCOUNT_TYPES, DIRECTIONS, RISK_UNITS } from "@/types";
 
 const email = z.string().trim().email("Enter a valid email address.").max(254).transform((value) => value.toLowerCase());
@@ -179,10 +180,9 @@ export const bulkTradeActionSchema = z.object({
 });
 
 const allowedScreenshotMimeTypes = ["image/png", "image/jpeg", "image/webp"] as const;
-export const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
 export const screenshotUploadSchema = z.object({
   file: z.custom<File>((value) => typeof File !== "undefined" && value instanceof File, "Choose a PNG, JPG, or WebP image.")
-    .refine((file) => file.size > 0 && file.size <= MAX_SCREENSHOT_BYTES, "Choose an image smaller than 5 MB.")
+    .refine((file) => file.size > 0 && file.size <= MAX_SCREENSHOT_BYTES, `Choose an image ${MAX_SCREENSHOT_SIZE_LABEL} or smaller.`)
     .refine((file) => allowedScreenshotMimeTypes.includes(file.type as (typeof allowedScreenshotMimeTypes)[number]), "Use a PNG, JPG, or WebP image."),
 });
 

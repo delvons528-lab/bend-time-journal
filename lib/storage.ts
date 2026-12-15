@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, put } from "@vercel/blob";
+import { MAX_SCREENSHOT_BYTES, MAX_SCREENSHOT_SIZE_LABEL } from "@/lib/upload-limits";
 
 export type ScreenshotMime = "image/png" | "image/jpeg" | "image/webp";
 
@@ -41,6 +42,7 @@ export function isOwnedScreenshotUrl(userId: string, value: string | null | unde
 
 export async function storeTradeScreenshot(userId: string, bytes: Uint8Array, mime: ScreenshotMime) {
   if (!/^[A-Za-z0-9_-]{1,120}$/.test(userId)) throw new Error("Invalid user identifier.");
+  if (bytes.length > MAX_SCREENSHOT_BYTES) throw new RangeError(`Choose an image ${MAX_SCREENSHOT_SIZE_LABEL} or smaller.`);
   const fileName = `${randomUUID()}.${extensionFor(mime)}`;
   if (isLocalStorageFallbackEnabled()) {
     const uploadDirectory = path.join(process.cwd(), "public", "uploads", userId);

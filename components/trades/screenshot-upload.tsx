@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useState, type ChangeEvent, type DragEvent } from "react";
 import { ImagePlus, LoaderCircle, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
+import { MAX_SCREENSHOT_BYTES, MAX_SCREENSHOT_SIZE_LABEL } from "@/lib/upload-limits";
 
 export function ScreenshotUpload({ label, value, onChange }: { label: string; value: string | null; onChange: (url: string | null) => void }) {
   const inputId = useId();
@@ -22,8 +23,8 @@ export function ScreenshotUpload({ label, value, onChange }: { label: string; va
       setError("Choose a PNG, JPG, or WebP image.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Choose an image smaller than 5 MB.");
+    if (file.size > MAX_SCREENSHOT_BYTES) {
+      setError(`Choose an image ${MAX_SCREENSHOT_SIZE_LABEL} or smaller.`);
       return;
     }
 
@@ -67,7 +68,7 @@ export function ScreenshotUpload({ label, value, onChange }: { label: string; va
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}>
       <input id={inputId} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleInput} />
-      {preview ? <Image src={preview} alt={`${label} trade screenshot`} fill unoptimized sizes="(max-width: 640px) 90vw, 380px" /> : <span className="screenshot-drop-prompt"><ImagePlus size={20} /><b>Drop screenshot or browse</b><small>PNG, JPG, or WebP · Max 5 MB</small></span>}
+      {preview ? <Image src={preview} alt={`${label} trade screenshot`} fill unoptimized sizes="(max-width: 640px) 90vw, 380px" /> : <span className="screenshot-drop-prompt"><ImagePlus size={20} /><b>Drop screenshot or browse</b><small>PNG, JPG, or WebP · Max {MAX_SCREENSHOT_SIZE_LABEL}</small></span>}
       {uploading ? <span className="screenshot-upload-state"><LoaderCircle size={17} className="spin-icon" /> Uploading</span> : null}
       {!uploading && !preview ? <span className="screenshot-upload-cloud"><UploadCloud size={15} /></span> : null}
     </label>
