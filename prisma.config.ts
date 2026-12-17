@@ -8,6 +8,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env.DATABASE_URL,
+    // Prisma CLI commands (migrations) should use the non-transaction-pooled URL.
+    url: process.env.DIRECT_URL,
   },
 });

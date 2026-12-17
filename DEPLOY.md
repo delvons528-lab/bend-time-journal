@@ -2,7 +2,7 @@
 
 ## Before deploying
 
-Create a Neon PostgreSQL database, a Vercel Blob store, a Resend API key and verified sender, and (if enabling Google sign-in) a Google OAuth web client.
+Create a Supabase project with a PostgreSQL database and a public Storage bucket named `uploads` (or set `SUPABASE_STORAGE_BUCKET` to your bucket name), a Resend API key and verified sender, and (if enabling Google sign-in) a Google OAuth web client. This app uses Prisma to connect directly to Supabase Postgres; it does not require the Supabase JavaScript client.
 
 **The repository currently has no Prisma migration files.** Before the first production deployment, generate and commit an initial PostgreSQL migration using an available PostgreSQL database. `npx prisma migrate deploy` cannot create the schema if there are no committed migrations.
 
@@ -12,11 +12,14 @@ Set production values in Vercel under **Project Settings → Environment Variabl
 
 | Name | What it is | Where to get it | Required |
 |---|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string used by Prisma. | Neon project dashboard → connection details. Use a PostgreSQL URL; use the direct connection for migrations. | Yes |
+| `DATABASE_URL` | Runtime PostgreSQL connection used by Prisma. | Supabase dashboard → **Connect** → Transaction pooler (port `6543`). Add `pgbouncer=true` to the URL. | Yes |
+| `DIRECT_URL` | Non-transaction-pooled PostgreSQL connection used by Prisma CLI migrations. | Supabase dashboard → **Connect** → Session pooler (port `5432`) or direct connection. | For migrations |
 | `AUTH_SECRET` | Secret used by Auth.js to sign/encrypt session data. | Generate a strong random value, e.g. `openssl rand -base64 32`. | Yes |
 | `AUTH_TRUST_HOST` | Enables Auth.js host trust behind Vercel’s proxy. Set to `true`. | Set the literal value `true` in Vercel. | Yes |
 | `AUTH_URL` | Canonical deployed origin used to construct password-reset links, e.g. `https://YOURDOMAIN`. | Your Vercel production domain or configured custom domain. | Yes |
-| `BLOB_READ_WRITE_TOKEN` | Token used for public screenshot uploads and deletions. | Vercel Storage → your Blob store → access tokens. | Yes |
+| `SUPABASE_URL` | Supabase project URL used by the screenshot storage client. | Supabase dashboard → Project Settings → API. | Yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used for screenshot uploads and deletions. | Supabase dashboard → Project Settings → API → service role key. Never expose it to the browser. | Yes |
+| `SUPABASE_STORAGE_BUCKET` | Public bucket used for screenshot objects. | Set to `uploads`, or to the name of the public bucket you created. | Yes |
 | `RESEND_API_KEY` | API key used to send password-reset emails. | Resend dashboard → API Keys. | Yes |
 | `EMAIL_FROM` | Sender address displayed on reset emails. It must be authorized by Resend. | Configure and verify a sender/domain in Resend; use that sender address. | Yes |
 | `AUTH_GOOGLE_ID` | Google OAuth client ID; enables Google sign-in when paired with the secret. | Google Cloud Console → APIs & Services → Credentials → OAuth client. | No |
@@ -37,14 +40,14 @@ Do not commit production credentials or put them in source files.
 4. Keep the detected Next.js framework settings. Add the production environment variables from the table above. Set `AUTH_URL` to the canonical production origin and `AUTH_TRUST_HOST` to `true`.
 5. Apply the committed migrations to the production database as described below.
 6. Deploy the project from Vercel.
-7. Visit `https://YOURDOMAIN/api/health`. A healthy database returns `{"status":"ok"}`. An error response means the database connection or schema is not ready; the endpoint does not expose error details.
+7. Visit `https://YOURDOMAIN/api/health`. `{"status":"ok"}` confirms the database connection works. It does not check whether Prisma tables have been created; run the migration before testing sign-up.
 
 ## Generate and apply database migrations
 
-For the first migration, use a PostgreSQL database URL and create a migration from the Prisma schema. Review and commit the resulting migration directory:
+For the first migration, set `DIRECT_URL` to your Supabase Session pooler or direct PostgreSQL URL, then create a migration from the Prisma schema. Review and commit the resulting migration directory:
 
 ```powershell
-$env:DATABASE_URL = "<Neon PostgreSQL connection string>"
+$env:DIRECT_URL = "<Supabase Session pooler or direct PostgreSQL connection string>"
 npx prisma migrate dev --name init_postgres --create-only
 # Review and commit prisma/migrations before continuing.
 ```
@@ -52,9 +55,9 @@ npx prisma migrate dev --name init_postgres --create-only
 Apply committed migrations to production with `migrate deploy` (not `migrate dev`):
 
 ```powershell
-$env:DATABASE_URL = "<Neon production PostgreSQL connection string>"
+$env:DIRECT_URL = "<Supabase Session pooler or direct PostgreSQL connection string>"
 npx prisma migrate deploy
-Remove-Item Env:DATABASE_URL
+Remove-Item Env:DIRECT_URL
 ```
 
 The current repository has no migration files yet, so generate and commit the initial migration before running the production command. Do not use `prisma migrate reset` against production.

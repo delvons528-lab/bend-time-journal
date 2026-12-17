@@ -34,11 +34,11 @@
 
 - Create the Neon PostgreSQL database and set its production `DATABASE_URL`.
 - Generate and commit the initial PostgreSQL migration, then apply it with `npx prisma migrate deploy`. The repository currently has no migration files.
-- Create/configure the Vercel Blob store, Resend sender/API key, and Google OAuth client; add the required production variables in Vercel.
+- Create/configure the public Supabase Storage bucket and service role key, Resend sender/API key, and Google OAuth client; add the required production variables in Vercel.
 - Deploy and verify `https://YOURDOMAIN/api/health`.
 
 ## Known issues
 
 - The initial PostgreSQL migration and a live production deployment have not been verified.
 - The dashboard analytics query loads the selected account history for aggregation; very large journals may benefit from database-side aggregation or pagination.
-- Local development uses the local upload fallback only when `BLOB_READ_WRITE_TOKEN` is empty; production uploads require Vercel Blob configuration.
+- Local development uses the local upload fallback only when `SUPABASE_URL` is empty; production uploads require `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET`.
